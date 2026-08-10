@@ -21,7 +21,7 @@
         <header class="top-bar">
             <div class="brand">
                 <i class="fa-solid fa-code brand-icon"></i>
-                <span class="brand-name">Koder <span class="badge-beta">BETA 1.1</span></span>
+                <span class="brand-name">Koder <span class="badge-stable">v1.2a</span></span>
             </div>
 
             <div class="action-toolbar">
@@ -41,6 +41,19 @@
                 <button id="btn-format" class="tool-btn" title="Format Code">
                     <i class="fa-solid fa-align-left"></i> Format
                 </button>
+            </div>
+
+            <!-- MODE SWITCHER (WELCOME VS ADVANCED) -->
+            <div class="mode-switcher-container">
+                <span class="mode-label"><i class="fa-solid fa-sliders"></i> Mode:</span>
+                <div class="mode-toggle-group">
+                    <button id="mode-welcome-btn" class="mode-toggle-btn active" onclick="setAppMode('welcome')">
+                        <i class="fa-solid fa-hand-wave"></i> Welcome
+                    </button>
+                    <button id="mode-advanced-btn" class="mode-toggle-btn" onclick="setAppMode('advanced')">
+                        <i class="fa-solid fa-bolt-lightning"></i> Advanced
+                    </button>
+                </div>
             </div>
 
             <div class="top-right-info">
@@ -94,7 +107,7 @@
 ██║  ██║╚██████╔╝██████╔╝███████╗██║  ██║
 ╚═╝  ╚═╝ ╚═════╝ ╚═════╝ ╚══════╝╚═╝  ╚═╝
                             </pre>
-                            <div class="beta-badge-glow">BETA v1.1</div>
+                            <div class="stable-badge-glow">v1.2a STABLE</div>
                             <p class="welcome-subtitle">A professional cloud IDE for JavaScript, C# and Spark.</p>
 
                             <div class="welcome-actions">

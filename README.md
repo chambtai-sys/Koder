@@ -6,7 +6,7 @@
 ███████║██║   ██║██║  ██║█████╗  ██████╔╝
 ██╔══██║██║   ██║██║  ██║██╔══╝  ██╔══██╗
 ██║  ██║╚██████╔╝██████╔╝███████╗██║  ██║
-╚═╝  ╚═╝ ╚═════╝ ╚═════╝ ╚══════╝╚═╝  ╚═╝ [BETA v1.1]
+╚═╝  ╚═╝ ╚═════╝ ╚═════╝ ╚══════╝╚═╝  ╚═╝ [v1.2a]
 ```
 
 **Koder** is a modern, professional, web-based cloud Integrated Development Environment (IDE) designed specifically for **JavaScript**, **C# (CSharp)**, and **Spark** development. With a sleek dark-themed interface inspired by modern editors like Visual Studio Code and Dracula theme, Koder enables developers to write, format, manage, and execute code directly inside their browser with sub-second execution times.
@@ -29,12 +29,16 @@
   - Unsaved modifications indicator (glowing dot) tracking modified tab states.
   - Interactive "Format Document" action using Monaco's high-fidelity formatting engine.
 
+- **🎛️ Multi-Mode View (v1.2a)**
+  - **Welcome Mode**: Designed for learning and onboarding. Displays a guided landing screen with Quick Start cards, keyboard shortcuts reference list, and the Spark Language Interactive Guide.
+  - **Advanced Mode**: Designed for speed and power-users. Instantly focuses the code editor, closes standard onboarding screens, expands the diagnostic terminal panel, and turns on system logging.
+
 - **⚡ Direct Code Runners**
   - Seamless execution of JavaScript (`.js` files via Node.js), C# (`.cs` files via .NET SDK), and Spark (`.spark` files via native compiler) directly from the IDE.
   - Integrated bottom terminal panel displaying live outputs, stderr, and execution stats (Exit code, latency in milliseconds).
   - Process execution timeouts (15 seconds) to prevent infinite loops from hanging resources.
 
-- **⚡ Spark Language Integration (BETA 1.1)**
+- **⚡ Spark Language Integration**
   - Introducing Koder's native scripting language designed to model and deploy interactive **Micro App Dashboards** in seconds.
   - Fully documented "How to Use" interactive reference card integrated into Koder's landing welcome screen.
   - Standard syntax interpreter that compiles states, metadata, and console logs into a sleek visual dashboard layout.

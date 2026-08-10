@@ -3,6 +3,7 @@ let activeTab = null; // Currently selected file path (null means welcome screen
 let openTabs = [];    // List of active file paths
 let fileCache = {};   // { path: current_content }
 let originalCache = {}; // { path: last_saved_content } (for dirty/unsaved tracking)
+let currentAppMode = 'welcome'; // 'welcome' or 'advanced'
 
 // UI elements
 const monacoContainer = document.getElementById('monaco-container');
@@ -37,6 +38,58 @@ function toggleSparkGuide() {
         chevron.style.transform = 'rotate(0deg)';
     }
 }
+
+// App Mode Manager (Welcome vs Advanced)
+function setAppMode(mode) {
+    currentAppMode = mode;
+    const welcomeBtn = document.getElementById('mode-welcome-btn');
+    const advancedBtn = document.getElementById('mode-advanced-btn');
+    const consolePanel = document.getElementById('console-panel');
+
+    if (mode === 'welcome') {
+        welcomeBtn.classList.add('active');
+        advancedBtn.classList.remove('active');
+
+        // Restore Welcome screen if no file is selected
+        if (!activeTab) {
+            welcomeScreen.style.display = 'flex';
+            monacoContainer.style.display = 'none';
+        } else {
+            welcomeScreen.style.display = 'none';
+            monacoContainer.style.display = 'block';
+        }
+
+        // Remove expanded console class
+        consolePanel.classList.remove('expanded');
+        showConsoleLine('[Koder] Welcome Mode activated. Developer guide enabled.', 'system-line');
+    } else if (mode === 'advanced') {
+        advancedBtn.classList.add('active');
+        welcomeBtn.classList.remove('active');
+
+        // Advanced Mode hides the welcome screen completely and starts coding
+        welcomeScreen.style.display = 'none';
+        monacoContainer.style.display = 'block';
+
+        // Auto-expand terminal height for better output diagnostics
+        consolePanel.classList.add('expanded');
+
+        // If no file is open, open the first file from workspace
+        if (!activeTab) {
+            // Find default template or any open tab
+            if (openTabs.length > 0) {
+                openFile(openTabs[0]);
+            } else {
+                // Default fallback
+                openFile('counter_app.spark');
+            }
+        }
+
+        showConsoleLine('[Koder] Advanced Mode activated. Production optimizations enabled. System fully operational.', 'system-line');
+    }
+}
+
+// Bind to window to allow button onClick execution
+window.setAppMode = setAppMode;
 
 // Initialize Monaco Editor
 require.config({ paths: { vs: 'https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.39.0/min/vs' } });
@@ -321,8 +374,14 @@ function closeTab(event, filePath) {
 // Show Welcome screen
 function showWelcomeScreen() {
     activeTab = null;
-    welcomeScreen.style.display = 'flex';
-    monacoContainer.style.display = 'none';
+    // Keep consistent with mode state
+    if (currentAppMode === 'welcome') {
+        welcomeScreen.style.display = 'flex';
+        monacoContainer.style.display = 'none';
+    } else {
+        welcomeScreen.style.display = 'none';
+        monacoContainer.style.display = 'block';
+    }
     activeFileIndicator.textContent = 'No File Open';
     langStatus.textContent = 'PLAIN TEXT';
     renderTabs();
@@ -441,6 +500,7 @@ function showModal(title, placeholder, defaultValue, onConfirm) {
     modalCallback = onConfirm;
 }
 
+// Close Modal
 function closeModal() {
     modalContainer.classList.add('hidden');
     modalCallback = null;
