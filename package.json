@@ -1,7 +1,7 @@
 {
   "name": "koder-ide",
-  "version": "1.0.0-beta",
-  "description": "Koder: A professional, web-based IDE for JavaScript and C#.",
+  "version": "1.2.0",
+  "description": "Koder: A professional, web-based IDE for JavaScript, C# and Spark.",
   "main": "server.js",
   "type": "commonjs",
   "scripts": {
