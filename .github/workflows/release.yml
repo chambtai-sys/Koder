@@ -1,0 +1,33 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Package source zip
+        run: |
+          VERSION="${GITHUB_REF_NAME}"
+          zip -r "koder-${VERSION}.zip" . \
+            -x '.git/*' 'node_modules/*' 'workspace/bin/*' 'workspace/obj/*' '*.zip'
+          ls -lh "koder-${VERSION}.zip"
+      - name: Publish release (idempotent)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="${GITHUB_REF_NAME}"
+          if gh release view "${VERSION}" > /dev/null 2>&1; then
+            gh release upload "${VERSION}" "koder-${VERSION}.zip" --clobber
+          else
+            gh release create "${VERSION}" "koder-${VERSION}.zip" \
+              --title "Koder ${VERSION}" \
+              --notes "Koder ${VERSION} — see CHANGELOG.md for what's new. Unzip, run \`npm install\`, then \`npm start\` and open http://localhost:3000."
+          fi
