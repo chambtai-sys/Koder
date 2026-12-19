@@ -1,24 +1,41 @@
-// Koder Spark Micro App Tutorial & Demo
-// Spark is a lightweight micro app language native to Koder IDE.
-// Press 'Run Code' or Ctrl+Enter to render this micro app!
+// Koder Spark Micro App demo — now with Spark 2.0!
+// Press 'Run Code' or Ctrl+Enter to render this micro app.
 
 app "User Engagement Counter"
 author "Perseu"
 
-// Declare and configure variables for the app state
-set counter_value = "42"
-set active_users = "1,024"
+// Spark 1.x style still works: plain string state
 set app_environment = "Production"
 set active_campaign = "Summer Special Promo 2026"
 
-// Print logs to the console stage
+// Spark 2.0: real numbers and arithmetic
+set counter_value = 40 + 2
+set active_users = 1024
+set growth = active_users / 4
+
 print "Initializing Spark core services..."
-print "Loading dashboard metadata..."
-print "Fetching active users and engagement counters..."
+print "Active users: " + active_users
+print "Projected growth: " + growth
+
+// Spark 2.0: conditions
+if counter_value >= 42
+  print "Counter goal reached!"
+else
+  print "Counter still warming up..."
+end
+
+// Spark 2.0: loops
+set ticks = 0
+repeat 3
+  set ticks = ticks + 1
+  print "Sync tick " + ticks
+end
+
 print "Ready!"
 
-// Render states as beautiful interactive widgets
+// Render states as widgets
 show counter_value
 show active_users
+show ticks
 show app_environment
 show active_campaign

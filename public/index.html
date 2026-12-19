@@ -1,232 +1,278 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dracula">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Koder IDE - Next-Gen JS, C# & Spark Editor</title>
-    <!-- Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <!-- FontAwesome Icons -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <!-- Custom Style -->
-    <link rel="stylesheet" href="style.css">
-    <!-- Monaco Editor Loader -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.39.0/min/vs/loader.min.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Koder IDE 2.0 — JavaScript, Python, C# &amp; Spark</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.45.0/min/vs/loader.min.js"></script>
 </head>
 <body>
-    <div class="app-container">
-        <!-- TOP NAVIGATION BAR -->
-        <header class="top-bar">
-            <div class="brand">
-                <i class="fa-solid fa-code brand-icon"></i>
-                <span class="brand-name">Koder <span class="badge-stable">v1.2a</span></span>
+  <div class="app-container">
+    <header class="top-bar">
+      <div class="brand">
+        <i class="fa-solid fa-code brand-icon"></i>
+        <span class="brand-name">Koder <span class="badge-version">v2.0</span></span>
+      </div>
+
+      <div class="action-toolbar">
+        <button id="btn-save" class="tool-btn" title="Save Current File (Ctrl+S)">
+          <i class="fa-solid fa-floppy-disk"></i> Save
+        </button>
+        <button id="btn-run" class="tool-btn run-btn" title="Run Current Code (Ctrl+Enter)">
+          <i class="fa-solid fa-play"></i> Run Code
+        </button>
+        <span class="toolbar-separator">|</span>
+        <button id="btn-new-file" class="tool-btn" title="Create New File">
+          <i class="fa-solid fa-file-circle-plus"></i> New File
+        </button>
+        <button id="btn-new-folder" class="tool-btn" title="Create New Folder">
+          <i class="fa-solid fa-folder-plus"></i> New Folder
+        </button>
+        <button id="btn-format" class="tool-btn" title="Format Code (Alt+Shift+F)">
+          <i class="fa-solid fa-align-left"></i> Format
+        </button>
+        <button id="btn-palette" class="tool-btn" title="Command Palette (Ctrl+K)">
+          <i class="fa-solid fa-terminal"></i> Commands
+        </button>
+        <button id="btn-settings" class="tool-btn" title="Settings">
+          <i class="fa-solid fa-gear"></i>
+        </button>
+      </div>
+
+      <div class="mode-switcher-container">
+        <span class="mode-label"><i class="fa-solid fa-sliders"></i> Mode:</span>
+        <div class="mode-toggle-group">
+          <button id="mode-welcome-btn" class="mode-toggle-btn active">
+            <i class="fa-solid fa-hand-wave"></i> Welcome
+          </button>
+          <button id="mode-advanced-btn" class="mode-toggle-btn">
+            <i class="fa-solid fa-bolt-lightning"></i> Advanced
+          </button>
+        </div>
+      </div>
+
+      <div class="top-right-info">
+        <span id="active-file-indicator" class="active-file-text">No File Open</span>
+        <span class="separator">•</span>
+        <span class="lang-status" id="lang-status">Plain Text</span>
+      </div>
+    </header>
+
+    <main class="main-layout">
+      <aside class="sidebar">
+        <div class="sidebar-tabs">
+          <button id="sidebar-tab-explorer" class="sidebar-tab active" title="Explorer">
+            <i class="fa-solid fa-folder-tree"></i> Explorer
+          </button>
+          <button id="sidebar-tab-search" class="sidebar-tab" title="Search workspace">
+            <i class="fa-solid fa-magnifying-glass"></i> Search
+          </button>
+        </div>
+
+        <div id="explorer-panel">
+          <div class="sidebar-header">
+            <h3>WORKSPACE</h3>
+            <div class="sidebar-actions">
+              <button id="sidebar-new-file-btn" title="New File"><i class="fa-solid fa-file-circle-plus"></i></button>
+              <button id="sidebar-new-folder-btn" title="New Folder"><i class="fa-solid fa-folder-plus"></i></button>
+              <button id="sidebar-refresh-btn" title="Refresh Workspace"><i class="fa-solid fa-rotate"></i></button>
             </div>
-
-            <div class="action-toolbar">
-                <button id="btn-save" class="tool-btn" title="Save Current File (Ctrl+S)">
-                    <i class="fa-solid fa-floppy-disk"></i> Save
-                </button>
-                <button id="btn-run" class="tool-btn run-btn" title="Run Current Code (Ctrl+Enter)">
-                    <i class="fa-solid fa-play"></i> Run Code
-                </button>
-                <span class="toolbar-separator">|</span>
-                <button id="btn-new-file" class="tool-btn" title="Create New File">
-                    <i class="fa-solid fa-file-circle-plus"></i> New File
-                </button>
-                <button id="btn-new-folder" class="tool-btn" title="Create New Folder">
-                    <i class="fa-solid fa-folder-plus"></i> New Folder
-                </button>
-                <button id="btn-format" class="tool-btn" title="Format Code">
-                    <i class="fa-solid fa-align-left"></i> Format
-                </button>
+          </div>
+          <div class="file-explorer" id="file-explorer">
+            <div class="loading-spinner">
+              <i class="fa-solid fa-circle-notch fa-spin"></i> Loading workspace...
             </div>
+          </div>
+        </div>
 
-            <!-- MODE SWITCHER (WELCOME VS ADVANCED) -->
-            <div class="mode-switcher-container">
-                <span class="mode-label"><i class="fa-solid fa-sliders"></i> Mode:</span>
-                <div class="mode-toggle-group">
-                    <button id="mode-welcome-btn" class="mode-toggle-btn active" onclick="setAppMode('welcome')">
-                        <i class="fa-solid fa-hand-wave"></i> Welcome
-                    </button>
-                    <button id="mode-advanced-btn" class="mode-toggle-btn" onclick="setAppMode('advanced')">
-                        <i class="fa-solid fa-bolt-lightning"></i> Advanced
-                    </button>
-                </div>
-            </div>
+        <div id="search-panel" class="hidden">
+          <div class="sidebar-header"><h3>SEARCH WORKSPACE</h3></div>
+          <div class="search-box">
+            <input type="text" id="search-input" placeholder="Search text in workspace...">
+            <label class="search-case"><input type="checkbox" id="search-case-sensitive"> Match case</label>
+            <button id="search-btn" class="tool-btn run-btn">Search</button>
+          </div>
+          <div id="search-results" class="search-results">
+            <div class="search-hint">Results open the file at the matching line.</div>
+          </div>
+        </div>
 
-            <div class="top-right-info">
-                <span id="active-file-indicator" class="active-file-text">No File Open</span>
-                <span class="separator">•</span>
-                <span class="lang-status" id="lang-status">Plain Text</span>
-            </div>
-        </header>
+        <div id="settings-panel" class="hidden">
+          <div class="sidebar-header"><h3>SETTINGS</h3></div>
+          <div class="settings-body">
+            <label class="setting-row">
+              <span>Theme</span>
+              <select id="setting-theme">
+                <option value="dracula">Dracula (dark)</option>
+                <option value="midnight">Midnight</option>
+                <option value="light">Light</option>
+              </select>
+            </label>
+            <label class="setting-row">
+              <span>Font size <span id="setting-font-size-value">14</span>px</span>
+              <input type="range" id="setting-font-size" min="10" max="24" step="1" value="14">
+            </label>
+            <label class="setting-row checkbox">
+              <input type="checkbox" id="setting-minimap" checked>
+              <span>Minimap</span>
+            </label>
+            <label class="setting-row checkbox">
+              <input type="checkbox" id="setting-autosave">
+              <span>Autosave (1s after typing)</span>
+            </label>
+            <p class="settings-note">Settings are saved in your browser (localStorage).</p>
+          </div>
+        </div>
+      </aside>
 
-        <!-- MAIN LAYOUT -->
-        <main class="main-layout">
-            <!-- SIDEBAR: FILE EXPLORER -->
-            <aside class="sidebar">
-                <div class="sidebar-header">
-                    <h3><i class="fa-solid fa-folder-tree"></i> WORKSPACE</h3>
-                    <div class="sidebar-actions">
-                        <button id="sidebar-new-file-btn" title="New File"><i class="fa-solid fa-file-circle-plus"></i></button>
-                        <button id="sidebar-new-folder-btn" title="New Folder"><i class="fa-solid fa-folder-plus"></i></button>
-                        <button id="sidebar-refresh-btn" title="Refresh Workspace"><i class="fa-solid fa-rotate"></i></button>
-                    </div>
-                </div>
+      <section class="work-area">
+        <div class="tabs-bar" id="tabs-bar"></div>
 
-                <!-- File Explorer Tree -->
-                <div class="file-explorer" id="file-explorer">
-                    <div class="loading-spinner">
-                        <i class="fa-solid fa-circle-notch fa-spin"></i> Loading workspace...
-                    </div>
-                </div>
-            </aside>
+        <div class="editor-wrapper">
+          <div id="monaco-container" class="editor-container"></div>
 
-            <!-- WORK AREA: TABS, MONACO & WELCOME -->
-            <section class="work-area">
-                <!-- Tabs Bar -->
-                <div class="tabs-bar" id="tabs-bar">
-                    <!-- Dynamic tabs will be inserted here -->
-                </div>
-
-                <!-- Editor Wrapper -->
-                <div class="editor-wrapper">
-                    <!-- Monaco Editor container -->
-                    <div id="monaco-container" class="editor-container"></div>
-
-                    <!-- Welcome Screen -->
-                    <div id="welcome-screen" class="welcome-screen">
-                        <div class="welcome-content">
-                            <pre class="ascii-logo">
+          <div id="welcome-screen" class="welcome-screen">
+            <div class="welcome-content">
+              <pre class="ascii-logo">
 ██╗  ██╗ ██████╗ ██████╗ ███████╗██████╗
 ██║  ██║██╔═══██╗██╔══██╗██╔════╝██╔══██╗
 ███████║██║   ██║██║  ██║█████╗  ██████╔╝
 ██╔══██║██║   ██║██║  ██║██╔══╝  ██╔══██╗
 ██║  ██║╚██████╔╝██████╔╝███████╗██║  ██║
-╚═╝  ╚═╝ ╚═════╝ ╚═════╝ ╚══════╝╚═╝  ╚═╝
-                            </pre>
-                            <div class="stable-badge-glow">v1.2a STABLE</div>
-                            <p class="welcome-subtitle">A professional cloud IDE for JavaScript, C# and Spark.</p>
+╚═╝  ╚═╝ ╚═════╝ ╚═════╝ ╚══════╝╚═╝  ╚═╝</pre>
+              <div class="stable-badge-glow">v2.0</div>
+              <p class="welcome-subtitle">A web IDE for JavaScript, Python, C# and Spark 2.0 — now with a command palette, themes, workspace search and settings.</p>
 
-                            <div class="welcome-actions">
-                                <h3>Quick Start</h3>
-                                <div class="action-grid">
-                                    <button onclick="openPredefinedFile('index.js')" class="action-card">
-                                        <div class="file-icon-badge js">JS</div>
-                                        <span>JavaScript workspace</span>
-                                    </button>
-                                    <button onclick="openPredefinedFile('program.cs')" class="action-card">
-                                        <div class="file-icon-badge cs">C#</div>
-                                        <span>C# Console workspace</span>
-                                    </button>
-                                    <button onclick="openPredefinedFile('counter_app.spark')" class="action-card highlight-spark">
-                                        <div class="file-icon-badge spark">SP</div>
-                                        <span>Spark Micro App demo</span>
-                                    </button>
-                                </div>
-                            </div>
-
-                            <!-- DYNAMIC HOW TO USE SPARK TAB PAGE -->
-                            <div class="spark-guide-section">
-                                <div class="guide-header" onclick="toggleSparkGuide()">
-                                    <h3><i class="fa-solid fa-graduation-cap"></i> Interactive Guide: How to Use Spark Language <i id="guide-chevron" class="fa-solid fa-chevron-down guide-toggle-icon"></i></h3>
-                                </div>
-                                <div id="spark-guide-body" class="guide-body hidden">
-                                    <div class="guide-intro">
-                                        <p><strong>Spark</strong> is a native, lightweight language engineered inside Koder specifically for modeling and rendering **Micro App Dashboards** instantaneously. It lets you define metadata, application logs, and visual states in seconds.</p>
-                                    </div>
-
-                                    <div class="guide-grid">
-                                        <div class="guide-col">
-                                            <h4><i class="fa-solid fa-terminal"></i> 1. Syntax Overview</h4>
-                                            <ul class="syntax-list">
-                                                <li><code>app "Title Name"</code> - Sets the micro app name</li>
-                                                <li><code>author "Your Name"</code> - Sets developer credit</li>
-                                                <li><code>set var = "value"</code> - Declares state variable</li>
-                                                <li><code>print "log line"</code> - Outputs message to log stream</li>
-                                                <li><code>show var</code> - Renders a state variable as a visual box</li>
-                                            </ul>
-                                        </div>
-                                        <div class="guide-col">
-                                            <h4><i class="fa-solid fa-code"></i> 2. Code Example</h4>
-                                            <pre class="code-sample">
-app "Health Monitor"
-author "Dr. Perseu"
-
-set heart_rate = "72 bpm"
-set battery_level = "98%"
-
-print "Syncing sensors..."
-print "Telemetry active"
-
-show heart_rate
-show battery_level
-                                            </pre>
-                                        </div>
-                                    </div>
-
-                                    <div class="guide-instructions">
-                                        <h4>🚀 Running Spark</h4>
-                                        <p>Simply create any file with the <code>.spark</code> extension (e.g., <code>todo.spark</code>), write Spark code, and click <strong>Run Code (Ctrl+Enter)</strong>. The output terminal will automatically compile and render your interactive Micro App dashboard!</p>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div class="keyboard-shortcuts">
-                                <h3><i class="fa-solid fa-keyboard"></i> Useful Keyboard Shortcuts</h3>
-                                <div class="shortcuts-list">
-                                    <div class="shortcut-item"><span class="key">Ctrl</span> + <span class="key">S</span> <span class="desc">Save current file</span></div>
-                                    <div class="shortcut-item"><span class="key">Ctrl</span> + <span class="key">Enter</span> <span class="desc">Execute code</span></div>
-                                    <div class="shortcut-item"><span class="key">Ctrl</span> + <span class="key">F</span> <span class="desc">Search code</span></div>
-                                    <div class="shortcut-item"><span class="key">Alt</span> + <span class="key">Shift</span> + <span class="key">F</span> <span class="desc">Format document</span></div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+              <div class="welcome-actions">
+                <h3>Quick Start</h3>
+                <div class="action-grid">
+                  <button data-open-file="index.js" class="action-card">
+                    <div class="file-icon-badge js">JS</div>
+                    <span>JavaScript workspace</span>
+                  </button>
+                  <button data-open-file="main.py" class="action-card">
+                    <div class="file-icon-badge py">PY</div>
+                    <span>Python workspace (new)</span>
+                  </button>
+                  <button data-open-file="program.cs" class="action-card">
+                    <div class="file-icon-badge cs">C#</div>
+                    <span>C# Console workspace</span>
+                  </button>
+                  <button data-open-file="counter_app.spark" class="action-card highlight-spark">
+                    <div class="file-icon-badge spark">SP</div>
+                    <span>Spark 2.0 Micro App demo</span>
+                  </button>
                 </div>
+              </div>
 
-                <!-- BOTTOM PANEL: CONSOLE / TERMINAL -->
-                <div class="console-panel" id="console-panel">
-                    <div class="console-header">
-                        <div class="console-tabs">
-                            <span class="console-tab-item active"><i class="fa-solid fa-terminal"></i> Output Terminal</span>
-                        </div>
-                        <div class="console-actions">
-                            <span id="execution-stats" class="execution-stats">Ready</span>
-                            <button id="btn-clear-console" class="console-btn" title="Clear Terminal">
-                                <i class="fa-solid fa-trash-can"></i> Clear
-                            </button>
-                            <button id="btn-toggle-console" class="console-btn" title="Toggle Terminal Height">
-                                <i class="fa-solid fa-chevron-up"></i>
-                            </button>
-                        </div>
-                    </div>
-                    <div class="console-body" id="console-output">
-                        <div class="console-line system-line">[Koder Terminal] Ready for code execution. Select a file and click "Run Code" or press Ctrl+Enter.</div>
-                    </div>
+              <div class="spark-guide-section">
+                <div class="guide-header" id="guide-header">
+                  <h3><i class="fa-solid fa-graduation-cap"></i> Spark 2.0 Language Guide <i id="guide-chevron" class="fa-solid fa-chevron-down guide-toggle-icon"></i></h3>
                 </div>
-            </section>
-        </main>
-    </div>
+                <div id="spark-guide-body" class="guide-body hidden">
+                  <div class="guide-intro">
+                    <p><strong>Spark</strong> is Koder's native language for micro app dashboards. Spark 2.0 keeps every 1.x program working and adds numbers, arithmetic, conditions and loops.</p>
+                  </div>
+                  <div class="guide-grid">
+                    <div class="guide-col">
+                      <h4><i class="fa-solid fa-terminal"></i> Syntax</h4>
+                      <ul class="syntax-list">
+                        <li><code>app "Title"</code> — micro app name</li>
+                        <li><code>author "Name"</code> — developer credit</li>
+                        <li><code>set x = 40 + 2</code> — numbers &amp; arithmetic</li>
+                        <li><code>print "users: " + x</code> — string concat</li>
+                        <li><code>if x &gt;= 42</code> … <code>else</code> … <code>end</code></li>
+                        <li><code>repeat 3</code> … <code>end</code> — loops</li>
+                        <li><code>show x</code> — render a widget</li>
+                        <li><code>// comment</code> or <code># comment</code></li>
+                      </ul>
+                    </div>
+                    <div class="guide-col">
+                      <h4><i class="fa-solid fa-code"></i> Example</h4>
+                      <pre class="code-sample">app "Counter"
+author "Perseu"
 
-    <!-- Modals or Input Dialogs -->
-    <div id="modal-container" class="modal-overlay hidden">
-        <div class="modal">
-            <h3 id="modal-title">Create New File</h3>
-            <div class="modal-body">
-                <input type="text" id="modal-input" placeholder="filename.js">
-                <p id="modal-error" class="modal-error-text"></p>
+set count = 0
+repeat 3
+  set count = count + 1
+  print "tick " + count
+end
+
+if count == 3
+  print "Done!"
+end
+
+show count</pre>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="keyboard-shortcuts">
+                <h3><i class="fa-solid fa-keyboard"></i> Keyboard Shortcuts</h3>
+                <div class="shortcuts-list">
+                  <div class="shortcut-item"><span class="key">Ctrl</span> + <span class="key">K</span> <span class="desc">Command palette</span></div>
+                  <div class="shortcut-item"><span class="key">Ctrl</span> + <span class="key">S</span> <span class="desc">Save current file</span></div>
+                  <div class="shortcut-item"><span class="key">Ctrl</span> + <span class="key">Enter</span> <span class="desc">Execute code</span></div>
+                  <div class="shortcut-item"><span class="key">Ctrl</span> + <span class="key">F</span> <span class="desc">Search in file</span></div>
+                  <div class="shortcut-item"><span class="key">Alt</span> + <span class="key">Shift</span> + <span class="key">F</span> <span class="desc">Format document</span></div>
+                </div>
+              </div>
             </div>
-            <div class="modal-footer">
-                <button id="modal-btn-cancel" class="modal-btn secondary">Cancel</button>
-                <button id="modal-btn-confirm" class="modal-btn primary">Create</button>
-            </div>
+          </div>
         </div>
-    </div>
 
-    <!-- Custom Script -->
-    <script src="app.js"></script>
+        <div class="console-panel" id="console-panel">
+          <div class="console-header">
+            <div class="console-tabs">
+              <span class="console-tab-item active"><i class="fa-solid fa-terminal"></i> Output Terminal</span>
+            </div>
+            <div class="console-actions">
+              <span id="execution-stats" class="execution-stats">Ready</span>
+              <button id="btn-clear-console" class="console-btn" title="Clear Terminal">
+                <i class="fa-solid fa-trash-can"></i> Clear
+              </button>
+              <button id="btn-toggle-console" class="console-btn" title="Toggle Terminal">
+                <i class="fa-solid fa-chevron-up"></i>
+              </button>
+            </div>
+          </div>
+          <div class="console-body" id="console-output">
+            <div class="console-line system-line">[Koder Terminal] Ready. Open a file and click "Run Code" or press Ctrl+Enter. Ctrl+K opens the command palette.</div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Command palette -->
+  <div id="palette-overlay" class="palette-overlay hidden">
+    <div class="palette">
+      <input type="text" id="palette-input" placeholder="Type a command or file name..." autocomplete="off">
+      <div id="palette-list" class="palette-list"></div>
+    </div>
+  </div>
+
+  <!-- Input modal -->
+  <div id="modal-container" class="modal-overlay hidden">
+    <div class="modal">
+      <h3 id="modal-title">Create New File</h3>
+      <div class="modal-body">
+        <input type="text" id="modal-input" placeholder="filename.js">
+        <p id="modal-error" class="modal-error-text"></p>
+      </div>
+      <div class="modal-footer">
+        <button id="modal-btn-cancel" class="modal-btn secondary">Cancel</button>
+        <button id="modal-btn-confirm" class="modal-btn primary">Create</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
 </body>
 </html>

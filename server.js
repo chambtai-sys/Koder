@@ -1,386 +1,229 @@
+'use strict';
+
+/**
+ * Koder 2.0 — web IDE for JavaScript, Python, C# and Spark.
+ *
+ * SECURITY NOTE: the runners execute code from the workspace on this
+ * machine. Koder is a local/trusted-use tool — do not expose it to the
+ * internet or to users you do not trust with code execution.
+ */
+
 const express = require('express');
 const fs = require('fs');
 const path = require('path');
-const { exec, spawn } = require('child_process');
+const { securePath, getFileTree, searchWorkspace, WorkspaceError } = require('./lib/workspace');
+const { detectRunners, runFile } = require('./lib/runners');
 
-const app = express();
-const PORT = process.env.PORT || 3000;
+const pkg = require('./package.json');
 
-// Root of workspace
-const WORKSPACE_DIR = path.resolve(__dirname, 'workspace');
+const MAX_FILE_BYTES = 1024 * 1024; // 1 MB per file read/write
+const MAX_SEARCH_QUERY = 200;
 
-// Middleware
-app.use(express.json());
-app.use(express.static(path.join(__dirname, 'public')));
+function createApp(options = {}) {
+  const workspaceDir = path.resolve(
+    options.workspaceDir || process.env.KODER_WORKSPACE || path.join(__dirname, 'workspace')
+  );
+  fs.mkdirSync(workspaceDir, { recursive: true });
 
-// Path validation to prevent path traversal vulnerability
-function securePath(relativeFilePath) {
-    if (!relativeFilePath) {
-        throw new Error('Path is required');
-    }
-    const resolvedPath = path.resolve(WORKSPACE_DIR, relativeFilePath);
-    if (!resolvedPath.startsWith(WORKSPACE_DIR)) {
-        throw new Error('Access denied: Path is outside workspace');
-    }
-    return resolvedPath;
-}
+  const app = express();
+  app.disable('x-powered-by');
+  app.use(express.json({ limit: '1mb' }));
+  app.use(express.static(path.join(__dirname, 'public')));
 
-// Ignore list for workspace files
-function shouldIgnore(fileName) {
-    const ignored = ['bin', 'obj', '.git', 'node_modules', '.DS_Store'];
-    return ignored.includes(fileName);
-}
+  const fail = (res, err) => {
+    const status = err instanceof WorkspaceError ? err.statusCode : 500;
+    res.status(status).json({ success: false, error: err.message });
+  };
 
-// Recursively list files and folders
-function getFileTree(dirPath) {
-    const items = fs.readdirSync(dirPath);
-    const tree = [];
-
-    for (const item of items) {
-        if (shouldIgnore(item)) continue;
-
-        const fullPath = path.join(dirPath, item);
-        const relPath = path.relative(WORKSPACE_DIR, fullPath);
-        const stats = fs.statSync(fullPath);
-
-        if (stats.isDirectory()) {
-            tree.push({
-                name: item,
-                path: relPath,
-                type: 'directory',
-                children: getFileTree(fullPath)
-            });
-        } else {
-            tree.push({
-                name: item,
-                path: relPath,
-                type: 'file'
-            });
-        }
-    }
-
-    // Sort: directories first, then files alphabetically
-    return tree.sort((a, b) => {
-        if (a.type !== b.type) {
-            return a.type === 'directory' ? -1 : 1;
-        }
-        return a.name.localeCompare(b.name);
+  // Health + version + runner availability
+  app.get('/api/health', (req, res) => {
+    res.json({
+      success: true,
+      status: 'ok',
+      name: 'Koder',
+      version: pkg.version,
+      runners: detectRunners(),
     });
+  });
+
+  // Workspace file tree
+  app.get('/api/files', (req, res) => {
+    try {
+      res.json({ success: true, files: getFileTree(workspaceDir) });
+    } catch (err) {
+      fail(res, err);
+    }
+  });
+
+  // Read a file
+  app.get('/api/file', (req, res) => {
+    try {
+      const filePath = securePath(workspaceDir, req.query.path);
+      if (!fs.existsSync(filePath)) {
+        return res.status(404).json({ success: false, error: 'File not found' });
+      }
+      const stat = fs.statSync(filePath);
+      if (stat.isDirectory()) {
+        return res.status(400).json({ success: false, error: 'Path is a directory' });
+      }
+      if (stat.size > MAX_FILE_BYTES) {
+        return res.status(413).json({
+          success: false,
+          error: `File is larger than the ${MAX_FILE_BYTES / 1024} KB editor limit`,
+        });
+      }
+      res.json({ success: true, content: fs.readFileSync(filePath, 'utf8') });
+    } catch (err) {
+      fail(res, err);
+    }
+  });
+
+  // Save a file
+  app.post('/api/file', (req, res) => {
+    try {
+      const filePath = securePath(workspaceDir, req.body && req.body.path);
+      const content = req.body && typeof req.body.content === 'string' ? req.body.content : '';
+      if (Buffer.byteLength(content, 'utf8') > MAX_FILE_BYTES) {
+        return res.status(413).json({
+          success: false,
+          error: `Content is larger than the ${MAX_FILE_BYTES / 1024} KB editor limit`,
+        });
+      }
+      if (fs.existsSync(filePath) && fs.statSync(filePath).isDirectory()) {
+        return res.status(400).json({ success: false, error: 'Path is a directory' });
+      }
+      fs.mkdirSync(path.dirname(filePath), { recursive: true });
+      fs.writeFileSync(filePath, content, 'utf8');
+      res.json({ success: true, message: 'File saved successfully' });
+    } catch (err) {
+      fail(res, err);
+    }
+  });
+
+  // Create a file or folder
+  app.post('/api/file/create', (req, res) => {
+    try {
+      const filePath = securePath(workspaceDir, req.body && req.body.path);
+      if (filePath === workspaceDir) {
+        return res.status(400).json({ success: false, error: 'Cannot create the workspace root' });
+      }
+      if (fs.existsSync(filePath)) {
+        return res.status(400).json({ success: false, error: 'File or folder already exists' });
+      }
+      if (req.body.isFolder) {
+        fs.mkdirSync(filePath, { recursive: true });
+        res.json({ success: true, message: 'Folder created successfully' });
+      } else {
+        fs.mkdirSync(path.dirname(filePath), { recursive: true });
+        fs.writeFileSync(filePath, '', 'utf8');
+        res.json({ success: true, message: 'File created successfully' });
+      }
+    } catch (err) {
+      fail(res, err);
+    }
+  });
+
+  // Delete a file or folder (never the workspace root itself)
+  app.delete('/api/file', (req, res) => {
+    try {
+      const filePath = securePath(workspaceDir, req.body && req.body.path);
+      if (filePath === workspaceDir) {
+        return res.status(400).json({ success: false, error: 'Cannot delete the workspace root' });
+      }
+      if (!fs.existsSync(filePath)) {
+        return res.status(404).json({ success: false, error: 'File or folder not found' });
+      }
+      fs.rmSync(filePath, { recursive: true, force: true });
+      res.json({ success: true, message: 'Deleted successfully' });
+    } catch (err) {
+      fail(res, err);
+    }
+  });
+
+  // Rename / move a file or folder
+  app.post('/api/file/rename', (req, res) => {
+    try {
+      const oldPath = securePath(workspaceDir, req.body && req.body.oldPath);
+      const newPath = securePath(workspaceDir, req.body && req.body.newPath);
+      if (oldPath === workspaceDir || newPath === workspaceDir) {
+        return res.status(400).json({ success: false, error: 'Cannot rename the workspace root' });
+      }
+      if (!fs.existsSync(oldPath)) {
+        return res.status(404).json({ success: false, error: 'Original file or folder not found' });
+      }
+      if (fs.existsSync(newPath)) {
+        return res.status(400).json({ success: false, error: 'Target name already exists' });
+      }
+      fs.mkdirSync(path.dirname(newPath), { recursive: true });
+      fs.renameSync(oldPath, newPath);
+      res.json({ success: true, message: 'Renamed successfully' });
+    } catch (err) {
+      fail(res, err);
+    }
+  });
+
+  // Search text across the workspace
+  app.get('/api/search', (req, res) => {
+    try {
+      const query = typeof req.query.q === 'string' ? req.query.q : '';
+      if (!query.trim()) {
+        return res.status(400).json({ success: false, error: 'Search query "q" is required' });
+      }
+      if (query.length > MAX_SEARCH_QUERY) {
+        return res.status(400).json({
+          success: false,
+          error: `Search query is longer than ${MAX_SEARCH_QUERY} characters`,
+        });
+      }
+      const { results, truncated } = searchWorkspace(workspaceDir, query, {
+        caseSensitive: req.query.caseSensitive === '1' || req.query.caseSensitive === 'true',
+      });
+      res.json({ success: true, query, results, truncated });
+    } catch (err) {
+      fail(res, err);
+    }
+  });
+
+  // Run a workspace file (.js, .py, .cs, .spark)
+  app.post('/api/run', async (req, res) => {
+    try {
+      const filePath = securePath(workspaceDir, req.body && req.body.path);
+      if (!fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
+        return res.status(404).json({ success: false, error: 'File not found to run' });
+      }
+      const result = await runFile(filePath, workspaceDir);
+      res.json(result);
+    } catch (err) {
+      fail(res, err);
+    }
+  });
+
+  // JSON body parse errors and anything else
+  app.use((err, req, res, next) => {
+    if (err && err.type === 'entity.too.large') {
+      return res.status(413).json({ success: false, error: 'Request body too large (1 MB limit)' });
+    }
+    if (err && err instanceof SyntaxError) {
+      return res.status(400).json({ success: false, error: 'Invalid JSON body' });
+    }
+    return next(err);
+  });
+
+  app.locals.workspaceDir = workspaceDir;
+  return app;
 }
 
-// Custom Spark Language Interpreter
-function runSparkScript(filePath) {
-    const code = fs.readFileSync(filePath, 'utf8');
-    const lines = code.split(/\r?\n/);
-    let appName = 'Untitled Spark Micro App';
-    let author = 'Anonymous';
-    let variables = {};
-    let stdout = [];
-    let shownVariables = {};
-
-    for (let i = 0; i < lines.length; i++) {
-        let line = lines[i].trim();
-        if (!line || line.startsWith('#') || line.startsWith('//')) continue;
-
-        // Parse app "Name"
-        if (line.startsWith('app ')) {
-            const match = line.match(/^app\s+["']?([^"']+)["']?$/i);
-            if (match) appName = match[1];
-        }
-        // Parse author "Name"
-        else if (line.startsWith('author ')) {
-            const match = line.match(/^author\s+["']?([^"']+)["']?$/i);
-            if (match) author = match[1];
-        }
-        // Parse set var = val
-        else if (line.startsWith('set ')) {
-            const parts = line.substring(4).split('=');
-            if (parts.length >= 2) {
-                const varName = parts[0].trim();
-                let rawVal = parts.slice(1).join('=').trim();
-                // Strip quotes
-                if ((rawVal.startsWith('"') && rawVal.endsWith('"')) || (rawVal.startsWith("'") && rawVal.endsWith("'"))) {
-                    rawVal = rawVal.slice(1, -1);
-                }
-                variables[varName] = rawVal;
-            }
-        }
-        // Parse print "text" or print var
-        else if (line.startsWith('print ')) {
-            let rawVal = line.substring(6).trim();
-            if ((rawVal.startsWith('"') && rawVal.endsWith('"')) || (rawVal.startsWith("'") && rawVal.endsWith("'"))) {
-                stdout.push(rawVal.slice(1, -1));
-            } else if (variables[rawVal] !== undefined) {
-                stdout.push(variables[rawVal]);
-            } else {
-                stdout.push(rawVal);
-            }
-        }
-        // Parse show var
-        else if (line.startsWith('show ')) {
-            const varName = line.substring(5).trim();
-            if (variables[varName] !== undefined) {
-                shownVariables[varName] = variables[varName];
-            }
-        }
-    }
-
-    // Format output
-    let output = `⚡ ================================================== ⚡\n`;
-    output += `   MICRO APP: ${appName.toUpperCase()}\n`;
-    output += `   DEVELOPER: ${author}\n`;
-    output += `⚡ ================================================== ⚡\n\n`;
-    output += `--- [APP STAGE OUTPUT] ---\n`;
-    if (stdout.length > 0) {
-        output += stdout.map(l => ` > ${l}`).join('\n') + '\n';
-    } else {
-        output += ` (No standard output logs)\n`;
-    }
-    output += `\n`;
-    output += `--- [ACTIVE MICRO APP STATE] ---\n`;
-    const shownKeys = Object.keys(shownVariables);
-    if (shownKeys.length > 0) {
-        shownKeys.forEach(k => {
-            output += ` [Rendered Widget] 📦 ${k} : ${shownVariables[k]}\n`;
-        });
-    } else {
-        output += ` (No active micro app widgets rendered)\n`;
-    }
-    output += `\n⚡ ================================================== ⚡\n`;
-    output += `   Execution: Success | Status: Stable / Active`;
-
-    return output;
+if (require.main === module) {
+  const port = process.env.PORT || 3000;
+  const app = createApp();
+  app.listen(port, () => {
+    console.log('=========================================');
+    console.log(` Koder IDE v${pkg.version} is running!`);
+    console.log(` URL: http://localhost:${port}`);
+    console.log(` Workspace: ${app.locals.workspaceDir}`);
+    console.log(' Local/trusted use only: runners execute code.');
+    console.log('=========================================');
+  });
 }
 
-// --- API ROUTES ---
-
-// 1. Get file tree
-app.get('/api/files', (req, res) => {
-    try {
-        const tree = getFileTree(WORKSPACE_DIR);
-        res.json({ success: true, files: tree });
-    } catch (error) {
-        res.status(500).json({ success: false, error: error.message });
-    }
-});
-
-// 2. Read file content
-app.get('/api/file', (req, res) => {
-    try {
-        const filePath = securePath(req.query.path);
-        if (!fs.existsSync(filePath)) {
-            return res.status(404).json({ success: false, error: 'File not found' });
-        }
-        if (fs.statSync(filePath).isDirectory()) {
-            return res.status(400).json({ success: false, error: 'Path is a directory' });
-        }
-        const content = fs.readFileSync(filePath, 'utf8');
-        res.json({ success: true, content });
-    } catch (error) {
-        res.status(500).json({ success: false, error: error.message });
-    }
-});
-
-// 3. Write / Save file content
-app.post('/api/file', (req, res) => {
-    try {
-        const filePath = securePath(req.body.path);
-        const content = req.body.content || '';
-
-        // Ensure parent directory exists
-        const parentDir = path.dirname(filePath);
-        if (!fs.existsSync(parentDir)) {
-            fs.mkdirSync(parentDir, { recursive: true });
-        }
-
-        fs.writeFileSync(filePath, content, 'utf8');
-        res.json({ success: true, message: 'File saved successfully' });
-    } catch (error) {
-        res.status(500).json({ success: false, error: error.message });
-    }
-});
-
-// 4. Create new file or folder
-app.post('/api/file/create', (req, res) => {
-    try {
-        const { path: relPath, isFolder } = req.body;
-        const filePath = securePath(relPath);
-
-        if (fs.existsSync(filePath)) {
-            return res.status(400).json({ success: false, error: 'File or folder already exists' });
-        }
-
-        if (isFolder) {
-            fs.mkdirSync(filePath, { recursive: true });
-            res.json({ success: true, message: 'Folder created successfully' });
-        } else {
-            // Ensure parent directory exists
-            const parentDir = path.dirname(filePath);
-            if (!fs.existsSync(parentDir)) {
-                fs.mkdirSync(parentDir, { recursive: true });
-            }
-            fs.writeFileSync(filePath, '', 'utf8');
-            res.json({ success: true, message: 'File created successfully' });
-        }
-    } catch (error) {
-        res.status(500).json({ success: false, error: error.message });
-    }
-});
-
-// 5. Delete file or folder
-app.delete('/api/file', (req, res) => {
-    try {
-        const filePath = securePath(req.body.path);
-
-        if (!fs.existsSync(filePath)) {
-            return res.status(404).json({ success: false, error: 'File or folder not found' });
-        }
-
-        const stats = fs.statSync(filePath);
-        if (stats.isDirectory()) {
-            fs.rmSync(filePath, { recursive: true, force: true });
-        } else {
-            fs.unlinkSync(filePath);
-        }
-
-        res.json({ success: true, message: 'Deleted successfully' });
-    } catch (error) {
-        res.status(500).json({ success: false, error: error.message });
-    }
-});
-
-// 6. Rename file or folder
-app.post('/api/file/rename', (req, res) => {
-    try {
-        const oldPath = securePath(req.body.oldPath);
-        const newPath = securePath(req.body.newPath);
-
-        if (!fs.existsSync(oldPath)) {
-            return res.status(404).json({ success: false, error: 'Original file or folder not found' });
-        }
-
-        if (fs.existsSync(newPath)) {
-            return res.status(400).json({ success: false, error: 'Target name already exists' });
-        }
-
-        // Ensure parent directory of target path exists
-        const parentDir = path.dirname(newPath);
-        if (!fs.existsSync(parentDir)) {
-            fs.mkdirSync(parentDir, { recursive: true });
-        }
-
-        fs.renameSync(oldPath, newPath);
-        res.json({ success: true, message: 'Renamed successfully' });
-    } catch (error) {
-        res.status(500).json({ success: false, error: error.message });
-    }
-});
-
-// 7. Run code
-app.post('/api/run', (req, res) => {
-    try {
-        const relativePath = req.body.path;
-        const filePath = securePath(relativePath);
-        const ext = path.extname(filePath).toLowerCase();
-
-        if (!fs.existsSync(filePath)) {
-            return res.status(404).json({ success: false, error: 'File not found to run' });
-        }
-
-        const startTime = Date.now();
-
-        // Check if Spark file
-        if (ext === '.spark') {
-            const output = runSparkScript(filePath);
-            const duration = Date.now() - startTime;
-            return res.json({
-                success: true,
-                stdout: output,
-                stderr: '',
-                exitCode: 0,
-                duration
-            });
-        }
-
-        let cmd = '';
-        let args = [];
-        let cwd = WORKSPACE_DIR;
-
-        if (ext === '.js') {
-            cmd = 'node';
-            args = [filePath];
-        } else if (ext === '.cs') {
-            cmd = 'dotnet';
-            args = ['run', '--project', 'KoderWorkspace.csproj'];
-        } else {
-            return res.status(400).json({ success: false, error: 'Unsupported file type. Please run a .js, .cs, or .spark file.' });
-        }
-
-        const runner = spawn(cmd, args, { cwd });
-
-        let stdout = '';
-        let stderr = '';
-        let killedDueToTimeout = false;
-
-        // Force kill after 15 seconds to prevent hung processes
-        const timeoutId = setTimeout(() => {
-            killedDueToTimeout = true;
-            runner.kill('SIGKILL');
-        }, 15000);
-
-        runner.stdout.on('data', (data) => {
-            stdout += data.toString();
-        });
-
-        runner.stderr.on('data', (data) => {
-            stderr += data.toString();
-        });
-
-        runner.on('close', (code) => {
-            clearTimeout(timeoutId);
-            const duration = Date.now() - startTime;
-
-            if (killedDueToTimeout) {
-                res.json({
-                    success: false,
-                    stdout,
-                    stderr: stderr + '\n[Koder] Process execution timed out after 15 seconds.',
-                    exitCode: -1,
-                    duration
-                });
-            } else {
-                res.json({
-                    success: true,
-                    stdout,
-                    stderr,
-                    exitCode: code,
-                    duration
-                });
-            }
-        });
-
-        runner.on('error', (err) => {
-            clearTimeout(timeoutId);
-            const duration = Date.now() - startTime;
-            res.json({
-                success: false,
-                stdout,
-                stderr: stderr + `\n[Koder] Error spawning runner: ${err.message}`,
-                exitCode: -1,
-                duration
-            });
-        });
-
-    } catch (error) {
-        res.status(500).json({ success: false, error: error.message });
-    }
-});
-
-// Start the server
-app.listen(PORT, () => {
-    console.log(`=========================================`);
-    console.log(` Koder IDE Backend Server is running!`);
-    console.log(` URL: http://localhost:${PORT}`);
-    console.log(` Workspace: ${WORKSPACE_DIR}`);
-    console.log(`=========================================`);
-});
+module.exports = { createApp, MAX_FILE_BYTES };

@@ -1,16 +1,19 @@
 {
-  "name": "koder-ide",
-  "version": "1.2.0",
-  "description": "Koder: A professional, web-based IDE for JavaScript, C# and Spark.",
-  "main": "server.js",
-  "type": "commonjs",
-  "scripts": {
-    "start": "node server.js",
-    "test": "echo \"Error: no test specified\" && exit 0"
-  },
+  "author": "Perseu",
   "dependencies": {
     "express": "^4.19.2"
   },
-  "author": "Perseu",
-  "license": "MIT"
+  "description": "Koder: A web-based IDE for JavaScript, Python, C# and Spark.",
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT",
+  "main": "server.js",
+  "name": "koder-ide",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "type": "commonjs",
+  "version": "2.0.0"
 }
