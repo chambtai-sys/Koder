@@ -13,6 +13,12 @@
 
 ![Koder 2.0 welcome screen](docs/screenshots/welcome.png)
 
+## Trailer
+
+[![Watch the trailer](docs/trailer-poster.jpg)](docs/trailer.mp4)
+
+*Click the poster to watch — 29 seconds — rescue #1, an IDE in your browser. Peace, Jules.*
+
 ## ✨ What's new in 2.0 (vs 1.2a)
 
 - **⚡ Spark 2.0** — the interpreter is now a real, tested module (`lib/spark.js`): numbers, arithmetic (`+ - * / %`, parentheses), string concatenation, comparisons, `if`/`else`/`end`, `repeat`/`end` loops, line-numbered errors and step/iteration caps. Every Spark 1.x program still runs unchanged.
